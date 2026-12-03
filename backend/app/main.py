@@ -6,6 +6,7 @@ from app.db.check_db import check_database
 from app.routers.health import router as health_router
 from app.routers.auth import router as auth_router
 from app.routers.documents import router as documents_router
+from app.routers.search import router as search_router
 
 
 @asynccontextmanager
@@ -26,3 +27,4 @@ app = FastAPI(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(documents_router)
+app.include_router(search_router)

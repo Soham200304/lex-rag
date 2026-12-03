@@ -4,6 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chunk import DocumentChunk
+from app.models.document import Document
 
 
 class ChunkRepository:
@@ -38,7 +39,9 @@ class ChunkRepository:
     ) -> list[DocumentChunk]:
         result = await self.db.execute(
             select(DocumentChunk)
-            .where(DocumentChunk.document_id == document_id)
+            .where(
+                DocumentChunk.document_id == document_id
+            )
             .order_by(DocumentChunk.chunk_index)
         )
 
@@ -55,3 +58,66 @@ class ChunkRepository:
         )
 
         await self.db.commit()
+
+    async def search_similar(
+        self,
+        query_embedding: list[float],
+        owner_id: UUID,
+        limit: int = 5,
+        document_id: UUID | None = None,
+    ) -> list[tuple[DocumentChunk, float]]:
+        """
+        Retrieve the most semantically similar chunks
+        belonging to the specified document owner.
+
+        Returns:
+            A list of (chunk, similarity_score) tuples,
+            ordered from most similar to least similar.
+        """
+        if len(query_embedding) != 384:
+            raise ValueError(
+                "Query embedding must contain 384 dimensions."
+            )
+
+        if limit < 1:
+            raise ValueError(
+                "Search limit must be greater than zero."
+            )
+
+        distance = DocumentChunk.embedding.cosine_distance(
+            query_embedding
+        )
+
+        similarity = (1.0 - distance).label(
+            "similarity_score"
+        )
+
+        statement = (
+            select(DocumentChunk, similarity)
+            .join(
+                Document,
+                Document.id == DocumentChunk.document_id,
+            )
+            .where(
+                Document.owner_id == owner_id,
+                DocumentChunk.embedding.is_not(None),
+            )
+        )
+
+        if document_id is not None:
+            statement = statement.where(
+                DocumentChunk.document_id == document_id
+            )
+
+        statement = (
+            statement
+            .order_by(distance)
+            .limit(limit)
+        )
+
+        result = await self.db.execute(statement)
+
+        return [
+            (chunk, float(score))
+            for chunk, score in result.all()
+        ]
