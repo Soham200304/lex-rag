@@ -10,6 +10,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "email-validator>=2.3.0",
     "fastapi>=0.139.0",
+    "groq>=1.7.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.4",
     "pwdlib[argon2]>=0.3.0",

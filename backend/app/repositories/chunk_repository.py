@@ -121,3 +121,23 @@ class ChunkRepository:
             (chunk, float(score))
             for chunk, score in result.all()
         ]
+
+    async def get_by_document_indices(
+        self,
+        document_id: UUID,
+        chunk_indices: list[int],
+    ) -> list[DocumentChunk]:
+
+        if not chunk_indices:
+            return []
+
+        result = await self.db.execute(
+            select(DocumentChunk)
+            .where(
+                DocumentChunk.document_id == document_id,
+                DocumentChunk.chunk_index.in_(chunk_indices),
+            )
+            .order_by(DocumentChunk.chunk_index)
+        )
+
+        return list(result.scalars().all())
