@@ -9,7 +9,7 @@ from app.models.user import User
 from app.repositories.chunk_repository import ChunkRepository
 from app.repositories.document_repository import DocumentRepository
 from app.schemas.qa import QARequest, QAResponse
-from app.services.embedding_service import EmbeddingServicecls
+from app.services.embedding_service import EmbeddingService
 from app.services.llm_service import LLMService, LLMServiceError
 from app.services.qa_service import QAService
 
